@@ -1,0 +1,21 @@
+import { ParkApp } from "@map-apps/park-ui";
+import { useMemo } from "react";
+import { createBrowserLocationProvider } from "./adapters/browserLocationProvider";
+import { createClient } from "@supabase/supabase-js";
+import { createFacilityRepository } from "@map-apps/park-data";
+
+// 모듈에서 한 번 조립해 StrictMode의 반복 렌더가 클라이언트를 중복 생성하지 않게 한다.
+const facilityRepository = (() => {
+  const url = import.meta.env.VITE_SUPABASE_URL, key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+  if (!url || !key) return undefined;
+  try {
+    return createFacilityRepository(createClient(url, key, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    }));
+  } catch { return undefined; }
+})();
+
+export default function App() {
+  const locationProvider = useMemo(() => createBrowserLocationProvider(), []);
+  return <ParkApp vworldApiKey={import.meta.env.VITE_VWORLD_API_KEY} locationProvider={locationProvider} facilityRepository={facilityRepository} />;
+}

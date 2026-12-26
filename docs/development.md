@@ -139,3 +139,66 @@ git diff --check
 4. 루트 `package.json`에 대상을 드러내는 스크립트를 추가한다.
 5. 이 문서에 실행 위치·전체 명령·주소·검증 상태를 기록한다.
 6. 지도 제공자·키·데이터 전송·캐시·라이선스·출처 표시를 앱 문서에 기록한다.
+
+## 동네콕 PWA (2026-12-08)
+
+아래 명령은 프로젝트 루트에서 실행한다. 기본 개발 주소는 http://127.0.0.1:5173 이며, 기존 프로세스가 점유하면 종료하지 말고 별도 검증 포트를 사용한다.
+
+```powershell
+Set-Location -LiteralPath 'D:\DEV\map-apps'
+pnpm.cmd dev:park-info:pwa
+pnpm.cmd typecheck:park-info:pwa
+pnpm.cmd build:park-info:pwa
+```
+
+공통 패키지 4개와 PWA의 타입 검사:
+
+```powershell
+Set-Location -LiteralPath 'D:\DEV\map-apps'
+pnpm.cmd --filter '@map-apps/park-*' -r typecheck
+```
+
+5173 점유 시 이번 작업의 검증용 주소는 http://127.0.0.1:5183 이다.
+
+```powershell
+Set-Location -LiteralPath 'D:\DEV\map-apps'
+pnpm.cmd --filter @map-apps/park-info-pwa exec vite --host 127.0.0.1 --port 5183 --strictPort
+```
+
+빌드 결과는 앱의 dist이며, PWA 설치·서비스 워커·배포와 토스/Android 검증은 별도다. 환경변수와 인증키는 PWA에서만 처리하며 로그에 출력하지 않는다.
+
+### 동네콕 위치 검사 (2026-12-09)
+
+추가 의존성 없이 Node 24 내장 테스트와 TypeScript 로딩을 사용한다.
+
+```powershell
+Set-Location -LiteralPath 'D:\DEV\map-apps'
+pnpm.cmd test:park-info:pwa
+pnpm.cmd --filter @map-apps/park-map test
+```
+
+실제 GPS는 HTTPS 또는 localhost에서 현재 위치 버튼을 누르고 권한 허용 후 별도 확인한다. 거부 후에는 브라우저/앱 설정에서 허용하고 다시 시도한다. 단위 검사와 모의 GPS 브라우저 검사는 실제 수신·실기기 정확도 검증을 대신하지 않는다.
+
+### 동네콕 출처·안내 정책 검사 (2026-12-09)
+
+데이터 정책 6개, 상세 표시 정책 3개, 지도 3개, PWA 위치 어댑터 13개를 함께 검사한다.
+
+```powershell
+Set-Location -LiteralPath 'D:\DEV\map-apps'
+pnpm.cmd --filter '@map-apps/park-*' -r --if-present test
+pnpm.cmd --filter '@map-apps/park-*' -r typecheck
+pnpm.cmd --filter @map-apps/park-info-pwa build
+```
+
+### 실제 시설·지도 연결 검사 (2026-12-09)
+
+실행 위치는 아래와 같다. 공통 core3/data10/map5/ui2와 PWA GPS13으로 총33개 단위 검사를 실행한다.
+
+```powershell
+Set-Location -LiteralPath 'D:\DEV\map-apps'
+pnpm.cmd --filter '@map-apps/park-*' -r --if-present test
+pnpm.cmd --filter '@map-apps/park-*' -r typecheck
+pnpm.cmd --filter @map-apps/park-info-pwa build
+```
+
+개발 서버에서 공통 안내를 확인한 뒤 현재 위치 버튼으로 검색을 시작한다. 실제 기기 GPS는 HTTPS 또는localhost에서 별도 확인한다. 이번 Edge 검사는 모의GPS와 실제Supabase/타일을 사용했다. 실제 데이터를 사용하는 검사는 테스트 스크립트에 상시 포함하지 않는다.

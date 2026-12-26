@@ -1,0 +1,24 @@
+{
+  "name": "@map-apps/park-map",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./style.css": "./src/style.css"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
+  },
+  "dependencies": {
+    "@map-apps/park-core": "workspace:*",
+    "ol": "10.10.0"
+  },
+  "sideEffects": [
+    "**/*.css"
+  ]
+}

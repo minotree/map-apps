@@ -366,6 +366,43 @@ importers:
         specifier: ^4.157.0
         version: 4.157.0(@cloudflare/workers-types@5.20261104.1)(@types/node@26.6.6)
 
+  apps/park/park-info-pwa:
+    dependencies:
+      '@map-apps/park-core':
+        specifier: workspace:*
+        version: link:../../../packages/park-core
+      '@map-apps/park-data':
+        specifier: workspace:*
+        version: link:../../../packages/park-data
+      '@map-apps/park-ui':
+        specifier: workspace:*
+        version: link:../../../packages/park-ui
+      '@supabase/supabase-js':
+        specifier: 2.117.2
+        version: 2.117.2
+      react:
+        specifier: 19.0.0
+        version: 19.0.0
+      react-dom:
+        specifier: 19.0.0
+        version: 19.0.0(react@19.0.0)
+    devDependencies:
+      '@types/react':
+        specifier: 19.0.10
+        version: 19.0.10
+      '@types/react-dom':
+        specifier: 19.0.4
+        version: 19.0.4(@types/react@19.0.10)
+      '@vitejs/plugin-react':
+        specifier: 6.1.1
+        version: 6.1.1(vite@8.3.2(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2))
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      vite:
+        specifier: 8.3.2
+        version: 8.3.2(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)
+
   cloudflare/fit-images-worker:
     devDependencies:
       '@cloudflare/workers-types':
@@ -402,6 +439,57 @@ importers:
 
   packages/image-api:
     devDependencies:
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+
+  packages/park-core:
+    devDependencies:
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+
+  packages/park-data:
+    dependencies:
+      '@map-apps/park-core':
+        specifier: workspace:*
+        version: link:../park-core
+      '@supabase/supabase-js':
+        specifier: 2.117.2
+        version: 2.117.2
+    devDependencies:
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+
+  packages/park-map:
+    dependencies:
+      '@map-apps/park-core':
+        specifier: workspace:*
+        version: link:../park-core
+      ol:
+        specifier: 10.10.0
+        version: 10.10.0
+    devDependencies:
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+
+  packages/park-ui:
+    dependencies:
+      '@map-apps/park-core':
+        specifier: workspace:*
+        version: link:../park-core
+      '@map-apps/park-map':
+        specifier: workspace:*
+        version: link:../park-map
+    devDependencies:
+      '@types/react':
+        specifier: 19.0.10
+        version: 19.0.10
+      react:
+        specifier: 19.0.0
+        version: 19.0.0
       typescript:
         specifier: 5.9.3
         version: 5.9.3

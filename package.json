@@ -26,6 +26,10 @@
     "build:fit-images:worker": "pnpm --filter @map-apps/fit-images-worker build",
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "pnpm -r --if-present test",
-    "build": "pnpm -r --if-present build"
+    "build": "pnpm -r --if-present build",
+    "dev:park-info:pwa": "pnpm --filter @map-apps/park-info-pwa dev",
+    "test:park-info:pwa": "pnpm --filter @map-apps/park-info-pwa test",
+    "typecheck:park-info:pwa": "pnpm --filter @map-apps/park-info-pwa typecheck",
+    "build:park-info:pwa": "pnpm --filter @map-apps/park-info-pwa build"
   }
 }
