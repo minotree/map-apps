@@ -6,6 +6,8 @@ import { fromLonLat } from "ol/proj.js";
 import { unByKey } from "ol/Observable.js";
 import { boundingExtent, getWidth, getHeight } from "ol/extent.js";
 import { defaults as defaultInteractions } from "ol/interaction/defaults.js";
+import Attribution from "ol/control/Attribution.js";
+import { defaults as defaultControls } from "ol/control/defaults.js";
 import { circular } from "ol/geom/Polygon.js";
 import type Feature from "ol/Feature.js";
 import type { Coordinates, LocationPosition, Facility, ParkMapView } from "@map-apps/park-core";
@@ -20,11 +22,13 @@ export interface ParkMapOptions {
   target: HTMLElement;
   apiKey: string;
   initialView?: ParkMapView;
+  attributionTarget?: HTMLElement;
   onStatusChange?: (status: MapStatus) => void;
   onViewportChange?: (viewport: ParkViewport) => void;
   onViewportMoving?: () => void;
   onFacilitySelect?: (facility: Facility) => void;
   onClusterSelect?: (facilities: readonly Facility[]) => void;
+  onBackgroundClick?: () => void;
 }
 
 export interface ParkMapController {
@@ -33,11 +37,15 @@ export interface ParkMapController {
   setUserLocation(position: LocationPosition | null, radiusMeters?: number | null, searchCenter?: Coordinates): void;
   fitInitialSearch(center: Coordinates, radiusMeters: number): ParkMapView | undefined;
   setCenter(center: Coordinates, zoom?: number): void;
+  closeAttribution(): void;
   updateSize(): void;
   dispose(): void;
 }
 
-export function createParkMap({ target, apiKey, initialView, onStatusChange, onViewportChange, onViewportMoving, onFacilitySelect, onClusterSelect }: ParkMapOptions): ParkMapController {
+export function createParkMap({
+  target, apiKey, initialView, attributionTarget, onStatusChange, onViewportChange,
+  onViewportMoving, onFacilitySelect, onClusterSelect, onBackgroundClick,
+}: ParkMapOptions): ParkMapController {
   const source = apiKey.trim() ? new XYZ({
     url: `https://api.vworld.kr/req/wmts/1.0.0/${encodeURIComponent(apiKey)}/Base/{z}/{y}/{x}.png`,
     attributions: "© VWorld",
@@ -65,9 +73,11 @@ export function createParkMap({ target, apiKey, initialView, onStatusChange, onV
   if (source) onStatusChange?.("loading");
   const location = createLocationFeatures();
   const facilities = createFacilityMarkers();
+  const attribution = new Attribution({ target: attributionTarget, tipLabel: "지도 출처" });
   const map = new Map({
     target,
     layers: [...(source ? [new TileLayer({ source })] : []), ...facilities.layers, location.layer],
+    controls: defaultControls({ attribution: false }).extend([attribution]),
     interactions: defaultInteractions({ dragPan: true, pinchZoom: true, pinchRotate: false, altShiftDragRotate: false }),
     view: new View({
       center: fromLonLat(initialView ? [initialView.center.longitude, initialView.center.latitude] : [127.5, 36.5]),
@@ -109,11 +119,12 @@ export function createParkMap({ target, apiKey, initialView, onStatusChange, onV
   ];
   let frame = requestAnimationFrame(publishViewport);
   const clickListener = map.on("singleclick", event => {
+    attribution.setCollapsed(true);
     const members = map.forEachFeatureAtPixel(event.pixel, feature => {
       const contained = feature.get("features") as Feature[] | undefined;
       return contained?.map(member => member.get("facility") as Facility);
     }, { hitTolerance: 12, layerFilter: layer => facilities.layers.some(candidate => candidate === layer) });
-    if (!members?.length) return;
+    if (!members?.length) { onBackgroundClick?.(); return; }
     if (members.length === 1) { onFacilitySelect?.(members[0]); return; }
     onClusterSelect?.(members);
     const extent = boundingExtent(members.map(member => fromLonLat([member.coordinates.longitude, member.coordinates.latitude])));
@@ -155,6 +166,7 @@ export function createParkMap({ target, apiKey, initialView, onStatusChange, onV
       map.getView().setCenter(fromLonLat([center.longitude, center.latitude]));
       if (zoom !== undefined) map.getView().setZoom(zoom);
     },
+    closeAttribution() { if (!disposed) attribution.setCollapsed(true); },
     updateSize() { if (!disposed) map.updateSize(); },
     dispose() {
       if (disposed) return;

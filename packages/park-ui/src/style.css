@@ -170,16 +170,43 @@ body {
   pointer-events: none;
 }
 
-.location-panel {
+.map-controls {
   position: absolute;
   right: max(12px, env(safe-area-inset-right));
-  bottom: 30px;
+  bottom: 8px;
   z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  max-width: min(280px, calc(100% - 64px));
+  pointer-events: none;
+}
+
+.map-attribution {
+  max-width: 100%;
+}
+
+.map-attribution:empty {
+  display: none;
+}
+
+.map-attribution .ol-attribution {
+  position: static;
+  max-width: 100%;
+  pointer-events: auto;
+}
+
+.map-attribution .ol-attribution button {
+  width: 32px;
+  height: 32px;
+}
+
+.location-panel {
   display: flex;
   align-items: center;
   gap: 8px;
-  max-width: min(280px, calc(100% - 24px));
-  pointer-events: none;
+  max-width: 100%;
 }
 
 .location-button {
@@ -218,11 +245,6 @@ body {
   border-top: 1px solid var(--park-color-border);
   font-size: 11px;
   color: var(--park-color-menu);
-}
-
-.ol-zoom {
-  left: auto;
-  right: 12px;
 }
 
 @media (max-width: 767px), (pointer: coarse) {

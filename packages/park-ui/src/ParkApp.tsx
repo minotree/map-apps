@@ -39,6 +39,10 @@ export function ParkApp({ vworldApiKey, locationProvider, facilityRepository, pr
   const [listOpen, setListOpen] = useState(false);
   const listId = useId();
   const mapElement = useRef<HTMLDivElement>(null);
+  const listElement = useRef<HTMLElement>(null);
+  const detailsElement = useRef<HTMLDivElement>(null);
+  const attributionElement = useRef<HTMLDivElement>(null);
+  const externalSelection = useRef(selection);
   const [mapController, setMapController] = useState<ParkMapController | null>(null);
   const [mapStatus, setMapStatus] = useState<MapStatus>("loading");
   const [initialCenter, setInitialCenter] = useState<Coordinates | null>(null);
@@ -55,6 +59,40 @@ export function ParkApp({ vworldApiKey, locationProvider, facilityRepository, pr
   const listed = cluster.length ? cluster : sorted;
   const confirmNotice = () => setNoticeVersion(LOCATION_INFORMATION_NOTICE_VERSION);
 
+  useEffect(() => { externalSelection.current = selection; }, [selection]);
+
+  useEffect(() => {
+    const document = mapElement.current?.ownerDocument;
+    if (!document) return;
+    function insidePanel(target: Node) {
+      return listElement.current?.contains(target) || detailsElement.current?.contains(target);
+    }
+    let startedInside = false;
+    function pointerDown(event: PointerEvent) {
+      startedInside = event.target instanceof Node && !!insidePanel(event.target);
+    }
+    function outsideClick(event: MouseEvent) {
+      const startedInPanel = event.detail > 0 && startedInside;
+      startedInside = false;
+      const target = event.target;
+      if (!(target instanceof Element) || target.closest("dialog[open]")) return;
+      // Canvas taps are resolved by OpenLayers after excluding drag, pinch and double-click gestures.
+      if (mapElement.current?.contains(target) && !target.closest(".ol-control")) return;
+      if (!attributionElement.current?.contains(target)) mapController?.closeAttribution();
+      if (startedInPanel || insidePanel(target)) return;
+      setListOpen(false);
+      setClusterIds(null);
+      setSelectedId(null);
+      externalSelection.current?.onClose();
+    }
+    document.addEventListener("pointerdown", pointerDown, true);
+    document.addEventListener("click", outsideClick, true);
+    return () => {
+      document.removeEventListener("pointerdown", pointerDown, true);
+      document.removeEventListener("click", outsideClick, true);
+    };
+  }, [mapController]);
+
   useEffect(() => {
     preferencesStore?.save({ view, types, noticeVersion });
   }, [preferencesStore, view, types, noticeVersion]);
@@ -65,6 +103,7 @@ export function ParkApp({ vworldApiKey, locationProvider, facilityRepository, pr
       target: mapElement.current,
       apiKey: vworldApiKey ?? "",
       initialView: saved.view,
+      attributionTarget: attributionElement.current ?? undefined,
       onStatusChange: setMapStatus,
       onViewportMoving: () => {
         setInitialCenter(null);
@@ -75,8 +114,20 @@ export function ParkApp({ vworldApiKey, locationProvider, facilityRepository, pr
         setInitialCenter(null);
         search.search(viewport.bounds ? { kind: "viewport", bounds: viewport.bounds } : null);
       },
-      onFacilitySelect: facility => setSelectedId(facility.id),
+      onBackgroundClick: () => {
+        setListOpen(false);
+        setClusterIds(null);
+        setSelectedId(null);
+        externalSelection.current?.onClose();
+      },
+      onFacilitySelect: facility => {
+        setListOpen(false);
+        setClusterIds(null);
+        if (externalSelection.current && externalSelection.current.facility.id !== facility.id) externalSelection.current.onClose();
+        setSelectedId(facility.id);
+      },
       onClusterSelect: facilities => {
+        externalSelection.current?.onClose();
         setClusterIds(new Set(facilities.map(facility => facility.id)));
         setSelectedId(null);
         setListOpen(true);
@@ -123,26 +174,29 @@ export function ParkApp({ vworldApiKey, locationProvider, facilityRepository, pr
       <section className="map-section">
         <div ref={mapElement} className="map" tabIndex={0} aria-label="주변 시설 지도" />
         {tileMessage && <div className="map-status" role="status">{tileMessage}</div>}
-        <div className="location-panel">
-          {state.status !== "idle" && <p role="status" className="location-status">
-            {state.status === "loading" && "위치 확인 중…"}
-            {state.status === "ready" && `정확도 약 ${Math.round(state.position.accuracyMeters)}m`}
-            {state.status === "error" && locationErrors[state.code]}
-          </p>}
-          <button type="button" className="location-button" aria-label="현재 위치" title="현재 위치"
-            onClick={() => void locate()} disabled={state.status === "loading"}>
-            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-              <circle cx="12" cy="12" r="7" /><circle cx="12" cy="12" r="2.5" fill="currentColor" />
-              <path d="M12 2v3m0 14v3M2 12h3m14 0h3" />
-            </svg>
-          </button>
+        <div className="map-controls">
+          <div className="location-panel">
+            {state.status !== "idle" && <p role="status" className="location-status">
+              {state.status === "loading" && "위치 확인 중…"}
+              {state.status === "ready" && `정확도 약 ${Math.round(state.position.accuracyMeters)}m`}
+              {state.status === "error" && locationErrors[state.code]}
+            </p>}
+            <button type="button" className="location-button" aria-label="현재 위치" title="현재 위치"
+              onClick={() => void locate()} disabled={state.status === "loading"}>
+              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                <circle cx="12" cy="12" r="7" /><circle cx="12" cy="12" r="2.5" fill="currentColor" />
+                <path d="M12 2v3m0 14v3M2 12h3m14 0h3" />
+              </svg>
+            </button>
+          </div>
+          <div ref={attributionElement} className="map-attribution" />
         </div>
-        {currentSelection && <div className="facility-details-overlay">
+        {currentSelection && <div ref={detailsElement} className="facility-details-overlay">
           <FacilityDetails facility={currentSelection.facility} onClose={currentSelection.onClose} onNoticeConfirm={confirmNotice}
             distanceLabel={position ? formatDistance(distanceMeters(position.coordinates, currentSelection.facility.coordinates)) : undefined} />
         </div>}
       </section>
-      <section className="facility-results" aria-label="주변 시설 목록">
+      <section ref={listElement} className="facility-results" aria-label="주변 시설 목록">
         <div className="facility-results-heading">
           <p role="status" className="facility-summary">
             {nearby.status === "limited" && "지도를 확대하면 주변 시설을 확인할 수 있습니다."}
