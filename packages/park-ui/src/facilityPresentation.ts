@@ -64,8 +64,8 @@ export function getFacilityDetailItems(facility: Facility) {
       ...item(hasContact ? "관리기관" : "운영기관",
         restroom && facility.managingAgency?.trim() === "민간" ? "미확인" : facility.managingAgency),
       ...(hasContact ? [phone
-        ? { label: "관리기관 연락처", value: phone.display, href: phone.href }
-        : { label: "관리기관 연락처", value: "미확인" }] : []),
+        ? { label: "연락처", value: phone.display, href: phone.href }
+        : { label: "연락처", value: "미확인" }] : []),
     ];
   const amenities = amenityLabels[facility.type].flatMap<{
     label: string; value: string; state: "present" | "absent" | "unknown" | "detail";
