@@ -1,6 +1,7 @@
 import { ParkApp } from "@map-apps/park-ui";
 import { useMemo } from "react";
 import { createBrowserLocationProvider } from "./adapters/browserLocationProvider";
+import { createBrowserParkPreferences } from "./adapters/browserParkPreferences";
 import { createClient } from "@supabase/supabase-js";
 import { createFacilityRepository } from "@map-apps/park-data";
 
@@ -14,8 +15,10 @@ const facilityRepository = (() => {
     }));
   } catch { return undefined; }
 })();
+const preferencesStore = createBrowserParkPreferences();
 
 export default function App() {
   const locationProvider = useMemo(() => createBrowserLocationProvider(), []);
-  return <ParkApp vworldApiKey={import.meta.env.VITE_VWORLD_API_KEY} locationProvider={locationProvider} facilityRepository={facilityRepository} />;
+  return <ParkApp vworldApiKey={import.meta.env.VITE_VWORLD_API_KEY} locationProvider={locationProvider}
+    facilityRepository={facilityRepository} preferencesStore={preferencesStore} />;
 }

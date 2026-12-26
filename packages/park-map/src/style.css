@@ -1,1 +1,6 @@
 @import "ol/ol.css";
+
+.map, .map .ol-viewport {
+  touch-action: none;
+  overscroll-behavior: none;
+}

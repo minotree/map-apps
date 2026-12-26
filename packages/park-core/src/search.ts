@@ -10,11 +10,45 @@ export interface FacilitySearchRequest {
 export interface NearbyFacility extends Facility { readonly distanceMeters: number; }
 export interface FacilitySearchResult { readonly facilities: readonly NearbyFacility[]; }
 export interface FacilityRepository {
-  searchNearby(query: FacilitySearchRequest, isCancelled?: () => boolean): Promise<FacilitySearchResult>;
+  searchNearby(query: FacilitySearchRequest, isCancelled?: () => boolean, signal?: AbortSignal): Promise<FacilitySearchResult>;
+  searchViewport(bounds: SearchBounds, types: readonly FacilityType[], signal: AbortSignal): Promise<readonly Facility[]>;
 }
 export interface SearchBounds {
   south: number; north: number;
   longitudeRanges: readonly { west: number; east: number }[];
+}
+
+export const MAX_VIEWPORT_SIDE_METERS = 10_000;
+export const MAX_VIEWPORT_AREA_SQUARE_METERS = 64_000_000;
+
+/** Accepts geographic extents with unwrapped longitude and splits at the date line. */
+export function viewportSearchBounds([west, south, east, north]: readonly number[]): SearchBounds | null {
+  if (![west, south, east, north].every(Number.isFinite) || south < -90 || north > 90
+    || north <= south || east <= west || east - west >= 180) return null;
+  const radians = Math.PI / 180;
+  const closestToEquator = Math.max(south, Math.min(north, 0));
+  const width = EARTH_RADIUS_METERS * (east - west) * radians * Math.cos(closestToEquator * radians);
+  const height = EARTH_RADIUS_METERS * (north - south) * radians;
+  if (width > MAX_VIEWPORT_SIDE_METERS || height > MAX_VIEWPORT_SIDE_METERS
+    || width * height > MAX_VIEWPORT_AREA_SQUARE_METERS) return null;
+  const start = ((west + 180) % 360 + 360) % 360 - 180;
+  const end = start + (east - west);
+  return { south, north, longitudeRanges: end > 180
+    ? [{ west: start, east: 180 }, { west: -180, east: end - 360 }]
+    : [{ west: start, east: end }] };
+}
+
+export type FacilitySearchArea =
+  | { kind: "radius"; center: Coordinates; radiusMeters: number }
+  | { kind: "viewport"; bounds: SearchBounds };
+
+export type DisplayFacility = Facility & { readonly distanceMeters: number | null };
+
+export function sortFacilities(facilities: readonly Facility[], position: Coordinates | undefined): DisplayFacility[] {
+  return facilities.map(facility => ({
+    ...facility,
+    distanceMeters: position ? distanceMeters(position, facility.coordinates) : null,
+  })).sort((a, b) => (a.distanceMeters ?? 0) - (b.distanceMeters ?? 0) || a.id.localeCompare(b.id));
 }
 
 export function validateSearch(query: FacilitySearchRequest): void {

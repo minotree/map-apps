@@ -36,3 +36,18 @@ test("location updates replace marker geometry and clearing removes all location
     assert.equal(features.layer.getSource().getFeatures().length, 0);
   } finally { features.dispose(); }
 });
+
+test("GPS updates leave the initial search circle anchored and viewport mode removes it", () => {
+  const features = createLocationFeatures();
+  try {
+    const position = { coordinates: { longitude: 128, latitude: 36 }, accuracyMeters: 50, timestamp: 1 };
+    const origin = { longitude: 127, latitude: 36 };
+    features.update(position, 2000, origin);
+    const source = features.layer.getSource();
+    const search = source.getFeatureById("search-radius").getGeometry().clone().transform("EPSG:3857", "EPSG:4326");
+    assert.ok(Math.abs(getDistance([127, 36], search.getCoordinates()[0][0]) - 2000) < 0.01);
+    features.update(position, null);
+    assert.equal(source.getFeatureById("search-radius"), null);
+    assert.equal(source.getFeatures().length, 2);
+  } finally { features.dispose(); }
+});

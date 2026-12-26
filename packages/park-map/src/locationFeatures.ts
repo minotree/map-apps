@@ -5,7 +5,7 @@ import VectorSource from "ol/source/Vector.js";
 import VectorLayer from "ol/layer/Vector.js";
 import { fromLonLat } from "ol/proj.js";
 import { Circle, Fill, Stroke, Style } from "ol/style.js";
-import { DEFAULT_SEARCH_RADIUS_METERS, isValidLocation, type LocationPosition } from "@map-apps/park-core";
+import { DEFAULT_SEARCH_RADIUS_METERS, isValidLocation, type Coordinates, type LocationPosition } from "@map-apps/park-core";
 
 /** 구면 거리(m)로 만든 원을 지도 투영으로 변환한다. 정확도와 검색 범위는 독립 feature다. */
 export function createLocationFeatures() {
@@ -32,14 +32,18 @@ export function createLocationFeatures() {
   layer.setZIndex(30);
   return {
     layer,
-    update(position: LocationPosition | null, radiusMeters = DEFAULT_SEARCH_RADIUS_METERS) {
+    update(position: LocationPosition | null, radiusMeters: number | null = DEFAULT_SEARCH_RADIUS_METERS, searchCenter?: Coordinates) {
       source.clear();
+      const searchOrigin = searchCenter ?? position?.coordinates;
+      if (searchOrigin && radiusMeters !== null) {
+        search.setGeometry(circular([searchOrigin.longitude, searchOrigin.latitude], radiusMeters, 64).transform("EPSG:4326", "EPSG:3857"));
+        source.addFeature(search);
+      }
       if (!position || !isValidLocation(position)) return;
       const center = [position.coordinates.longitude, position.coordinates.latitude];
       marker.setGeometry(new Point(fromLonLat(center)));
       accuracy.setGeometry(circular(center, position.accuracyMeters, 64).transform("EPSG:4326", "EPSG:3857"));
-      search.setGeometry(circular(center, radiusMeters, 64).transform("EPSG:4326", "EPSG:3857"));
-      source.addFeatures([search, accuracy, marker]);
+      source.addFeatures([accuracy, marker]);
     },
     dispose() { source.clear(); layer.dispose(); source.dispose(); },
   };

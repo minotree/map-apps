@@ -1,6 +1,7 @@
 import type { Coordinates, FacilityType } from "./index.ts";
 
 export const LOCATION_INFORMATION_NOTICE = "동네콕에서 제공하는 시설 위치는 공공데이터 및 수집된 위치정보를 기반으로 합니다. 시설의 이전, 폐쇄 또는 위치정보 변경이 실시간으로 반영되지 않을 수 있으며, 실제 위치와 차이가 있을 수 있으니 이용 전에 확인해 주세요.";
+export const LOCATION_INFORMATION_NOTICE_VERSION = 1;
 export const ESTIMATED_RESTROOM_NOTICE = "해당 시설의 위치는 주소 및 주변 시설 정보를 바탕으로 추정한 좌표입니다. 실제 화장실 위치와 다소 차이가 있을 수 있습니다.";
 export const ESTIMATED_RESTROOM_STATUSES = [
   "3차 주소형식 일치 후보(위치 미검증)",

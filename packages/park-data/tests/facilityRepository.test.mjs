@@ -59,3 +59,16 @@ test("cancelled searches stop before the next page or table",async()=>{
  const {client,calls}=mockClient();await assert.rejects(createFacilityRepository(client).searchNearby(request,()=>true),{reason:'cancelled'});assert.equal(calls.length,0);
  await assert.rejects(createFacilityRepository(client,{pageSize:1}).searchNearby(request,()=>calls.length>0),{reason:'cancelled'});assert.equal(calls.length,1);
 });
+
+test("viewport uses exact bounds and returns deduplicated rows outside the GPS radius", async () => {
+ const { client, calls } = mockClient();
+ const repository = createFacilityRepository(client, { pageSize: 2 });
+ const bounds = { south: 36.29, north: 36.32, longitudeRanges: [{ west: 127.39, east: 127.43 }] };
+ const result = await repository.searchViewport(bounds, ["park"], new AbortController().signal);
+ assert.deepEqual(result.map(facility => facility.name), ["duplicate", "outside circle"]);
+ assert.equal(calls.length, 2);
+ assert.deepEqual(calls[0].params.getAll("latitude"), ["gte.36.29", "lte.36.32"]);
+ assert.deepEqual(calls[0].params.getAll("longitude"), ["gte.127.39", "lte.127.43"]);
+ await assert.rejects(repository.searchViewport({ ...bounds, north: 38 }, ["park"], new AbortController().signal));
+ assert.equal(calls.length, 2);
+});

@@ -15,9 +15,26 @@ export const FACILITY_TYPES = [
 
 export type FacilityType = (typeof FACILITY_TYPES)[number]["id"];
 export { distanceMeters, searchBounds, validateSearch, type FacilitySearchRequest, type FacilitySearchResult, type FacilityRepository, type NearbyFacility } from "./search.ts";
+export { viewportSearchBounds, sortFacilities, type SearchBounds, type FacilitySearchArea, type DisplayFacility } from "./search.ts";
+
+export interface ParkMapView {
+  readonly center: Coordinates;
+  readonly zoom: number;
+}
+
+export interface ParkPreferences {
+  readonly view?: ParkMapView;
+  readonly types?: readonly FacilityType[];
+  readonly noticeVersion?: number;
+}
+
+export interface ParkPreferencesStore {
+  load(): ParkPreferences;
+  save(preferences: ParkPreferences): void;
+}
 
 export {
-  LOCATION_INFORMATION_NOTICE, ESTIMATED_RESTROOM_NOTICE, ESTIMATED_RESTROOM_STATUSES,
+  LOCATION_INFORMATION_NOTICE, LOCATION_INFORMATION_NOTICE_VERSION, ESTIMATED_RESTROOM_NOTICE, ESTIMATED_RESTROOM_STATUSES,
   needsEstimatedLocationNotice, type Facility, type FacilityTable,
 } from "./facility.ts";
 

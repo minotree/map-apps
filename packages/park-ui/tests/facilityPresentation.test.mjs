@@ -8,5 +8,5 @@ test("only actual facility details appear; missing fields are not invented",()=>
 });
 test("Tashu counts and both timestamps never appear on screen",()=>{
  const result=getFacilityDetailItems({sourceTable:"bike_stations_live",provider:"daejeon_tashu",roadAddress:null,lotAddress:null,managingAgency:null,openingHours:null,amenities:[],parkingCount:987654,fetchedAt:"2026-12-09T01:02:03Z",sourceUpdatedAt:"2026-12-08T01:02:03Z"});
- assert.deepEqual(result,[]);assert.match(FACILITY_SOURCE_LABELS.bike_stations_live,/실시간 제공 아님/);
+ assert.deepEqual(result,[{label:"제공자",value:"대전 타슈"}]);assert.match(FACILITY_SOURCE_LABELS.bike_stations_live,/실시간 제공 아님/);
 });
