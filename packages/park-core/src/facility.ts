@@ -24,6 +24,8 @@ export interface Facility {
   readonly lotAddress: string | null;
   readonly managingAgency: string | null;
   readonly openingHours: string | null;
+  readonly parkType?: string | null;
+  readonly contactPhone?: string | null;
   readonly amenities: readonly { label: string; value: string }[];
   readonly provider: string | null;
   readonly stationId: string | null;

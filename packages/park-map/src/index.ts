@@ -13,6 +13,7 @@ import type Feature from "ol/Feature.js";
 import type { Coordinates, LocationPosition, Facility, ParkMapView } from "@map-apps/park-core";
 import { createLocationFeatures } from "./locationFeatures";
 import { createFacilityMarkers } from "./facilityMarkers.ts";
+export { FACILITY_MARKER_COLORS, facilityMarkerImage } from "./facilityMarkers.ts";
 import { describeViewport, type ParkViewport } from "./viewport.ts";
 export type { ParkViewport } from "./viewport.ts";
 

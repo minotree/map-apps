@@ -20,6 +20,18 @@ test("five tables retain their source and unique IDs", () => {
   assert.equal(results[2].type, "bicycle-parking");
 });
 
+test("facility details map existing park types and public contact columns", () => {
+  const park = mapFacilityRow("parks", { ...fixtures.parks, park_type: "근린공원" });
+  const restroom = mapFacilityRow("public_restrooms", {
+    ...fixtures.public_restrooms, phone_number: "042-000-0000", opening_hours: "상시", opening_hours_detail: "상시 ",
+  });
+  const storage = mapFacilityRow("bike_storage", { ...fixtures.bike_storage, managing_phone: "042-000-0001" });
+  assert.equal(park.parkType, "근린공원");
+  assert.equal(restroom.contactPhone, "042-000-0000");
+  assert.equal(restroom.openingHours, "상시");
+  assert.equal(storage.contactPhone, "042-000-0001");
+});
+
 test("Seoul, Sejong, national use public stations; Tashu uses live rows only", () => {
   for (const provider of ["seoul_ddareungi", "sejong_eoulling", "national_standard"]) {
     assert.equal(mapFacilityRow("public_bike_stations", { ...fixtures.public_bike_stations, provider }).provider, provider);

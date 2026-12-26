@@ -21,6 +21,10 @@ export function facilityMarkerSvg(type: FacilityType, selected = false): string 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="38" height="38" viewBox="-3 -3 38 38"><circle cx="16" cy="16" r="17" fill="${selected ? '#202923' : '#fff'}"/><circle cx="16" cy="16" r="15" fill="${FACILITY_MARKER_COLORS[type]}"/><g fill="white">${ICON_PATHS[type]}</g></svg>`;
 }
 
+export function facilityMarkerImage(type: FacilityType, selected = false): string {
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(facilityMarkerSvg(type, selected));
+}
+
 /** 유형별 군집으로 시설 색상을 유지한다. 여러 시설이 동일 좌표에 있어도 원본 ID는 유지한다. */
 export function createFacilityMarkers() {
   let selectedId: string | null = null;
@@ -37,7 +41,7 @@ export function createFacilityMarkers() {
           const key = `${type}:${selected}`;
           let style = icons.get(key);
           if (!style) {
-            style = new Style({ image: new Icon({ src: "data:image/svg+xml;charset=utf-8," + encodeURIComponent(facilityMarkerSvg(type, selected)), width: 34, height: 34 }), zIndex: selected ? 20 : 5 });
+            style = new Style({ image: new Icon({ src: facilityMarkerImage(type, selected), width: 34, height: 34 }), zIndex: selected ? 20 : 5 });
             icons.set(key, style);
           }
           return style;

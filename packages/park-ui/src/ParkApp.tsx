@@ -1,10 +1,10 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
   DEFAULT_SEARCH_RADIUS_METERS, FACILITY_TYPES, LOCATION_INFORMATION_NOTICE_VERSION, distanceMeters, sortFacilities,
   type Coordinates, type Facility, type FacilityType, type FacilityRepository, type LocationProvider,
   type LocationErrorCode, type ParkMapView, type ParkPreferencesStore,
 } from "@map-apps/park-core";
-import { createParkMap, type MapStatus, type ParkMapController } from "@map-apps/park-map";
+import { createParkMap, FACILITY_MARKER_COLORS, type MapStatus, type ParkMapController } from "@map-apps/park-map";
 import { useLocation } from "./useLocation";
 import { LocationNotice } from "./LocationNotice";
 import { FacilityDetails } from "./FacilityDetails";
@@ -16,6 +16,7 @@ export interface ParkAppProps {
   facilityRepository?: FacilityRepository;
   preferencesStore?: ParkPreferencesStore;
   radiusMeters?: number;
+  copyAddress?: (address: string) => Promise<void>;
   selection?: { facility: Facility; onClose: () => void };
 }
 
@@ -31,7 +32,7 @@ function formatDistance(meters: number) {
   return `직선거리 ${Math.round(meters).toLocaleString("ko-KR")}m`;
 }
 
-export function ParkApp({ vworldApiKey, locationProvider, facilityRepository, preferencesStore, radiusMeters = DEFAULT_SEARCH_RADIUS_METERS, selection }: ParkAppProps) {
+export function ParkApp({ vworldApiKey, locationProvider, facilityRepository, preferencesStore, radiusMeters = DEFAULT_SEARCH_RADIUS_METERS, copyAddress, selection }: ParkAppProps) {
   const [saved] = useState(() => preferencesStore?.load() ?? {});
   const [view, setView] = useState<ParkMapView | undefined>(saved.view);
   const [types, setTypes] = useState<readonly FacilityType[]>(saved.types ?? FACILITY_TYPES.map(type => type.id));
@@ -192,7 +193,7 @@ export function ParkApp({ vworldApiKey, locationProvider, facilityRepository, pr
           <div ref={attributionElement} className="map-attribution" />
         </div>
         {currentSelection && <div ref={detailsElement} className="facility-details-overlay">
-          <FacilityDetails facility={currentSelection.facility} onClose={currentSelection.onClose} onNoticeConfirm={confirmNotice}
+          <FacilityDetails facility={currentSelection.facility} onClose={currentSelection.onClose} onNoticeConfirm={confirmNotice} copyAddress={copyAddress}
             distanceLabel={position ? formatDistance(distanceMeters(position.coordinates, currentSelection.facility.coordinates)) : undefined} />
         </div>}
       </section>
@@ -222,7 +223,8 @@ export function ParkApp({ vworldApiKey, locationProvider, facilityRepository, pr
         </>}</div>
       </section>
       <footer className="footer">
-        {FACILITY_TYPES.map(({ id, label }) => <label key={id} className={`facility-filter facility-filter-${id}`}>
+        {FACILITY_TYPES.map(({ id, label }) => <label key={id} className={`facility-filter facility-filter-${id}`}
+          style={{ "--facility-color": FACILITY_MARKER_COLORS[id] } as CSSProperties}>
           <input type="checkbox" checked={types.includes(id)} onChange={event => {
             const checked = event.target.checked;
             setSelectedId(null);

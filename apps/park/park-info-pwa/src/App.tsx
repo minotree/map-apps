@@ -16,9 +16,10 @@ const facilityRepository = (() => {
   } catch { return undefined; }
 })();
 const preferencesStore = createBrowserParkPreferences();
+const copyAddress = (address: string) => navigator.clipboard.writeText(address);
 
 export default function App() {
   const locationProvider = useMemo(() => createBrowserLocationProvider(), []);
   return <ParkApp vworldApiKey={import.meta.env.VITE_VWORLD_API_KEY} locationProvider={locationProvider}
-    facilityRepository={facilityRepository} preferencesStore={preferencesStore} />;
+    facilityRepository={facilityRepository} preferencesStore={preferencesStore} copyAddress={copyAddress} />;
 }
