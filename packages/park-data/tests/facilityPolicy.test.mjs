@@ -23,11 +23,14 @@ test("five tables retain their source and unique IDs", () => {
 test("facility details map existing park types and public contact columns", () => {
   const park = mapFacilityRow("parks", { ...fixtures.parks, park_type: "근린공원" });
   const restroom = mapFacilityRow("public_restrooms", {
-    ...fixtures.public_restrooms, phone_number: "042-000-0000", opening_hours: "상시", opening_hours_detail: "상시 ",
+    ...fixtures.public_restrooms, phone_number: "042-000-0000", opening_hours: "상시", opening_hours_detail: "상시 ", category_name: "개방화장실",
   });
   const storage = mapFacilityRow("bike_storage", { ...fixtures.bike_storage, managing_phone: "042-000-0001" });
   assert.equal(park.parkType, "근린공원");
   assert.equal(restroom.contactPhone, "042-000-0000");
+  assert.equal(restroom.restroomCategory, "개방화장실");
+  assert.equal(restroom.type, "toilet");
+  assert.ok(FACILITY_SELECT_COLUMNS.public_restrooms.split(",").includes("category_name"));
   assert.equal(restroom.openingHours, "상시");
   assert.equal(storage.contactPhone, "042-000-0001");
 });

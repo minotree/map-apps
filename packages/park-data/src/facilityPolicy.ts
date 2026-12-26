@@ -6,7 +6,7 @@ export const TASHU_PROVIDER = "daejeon_tashu";
 /** 향후 SELECT 어댑터에서 사용할 컬럼. 원본 상태와 중복 검토 정보를 보존한다. */
 export const FACILITY_SELECT_COLUMNS: Record<FacilityTable, string> = {
   parks: "id,park_name,latitude,longitude,data_status,location,road_address,lot_address,park_type,park_area,managing_agency,phone,source_date,provider_name,exercise_facilities,play_facilities,convenience_facilities,educational_facilities,other_facilities",
-  public_restrooms: "local_gov_code,management_id,restroom_name,latitude,longitude,coordinate_match_status,matched_entrance_count,coordinate_source,road_address,lot_address,opening_hours,opening_hours_detail,managing_agency,phone_number,data_reference_date,diaper_changing_table_available,emergency_bell_installed,male_disabled_toilet_count,female_disabled_toilet_count",
+  public_restrooms: "local_gov_code,management_id,restroom_name,category_name,latitude,longitude,coordinate_match_status,matched_entrance_count,coordinate_source,road_address,lot_address,opening_hours,opening_hours_detail,managing_agency,phone_number,data_reference_date,diaper_changing_table_available,emergency_bell_installed,male_disabled_toilet_count,female_disabled_toilet_count",
   bike_storage: "id,storage_name,latitude,longitude,data_status,location,road_address,lot_address,capacity,installation_type,canopy_yn,air_pump_yn,repair_stand_yn,managing_agency,managing_phone,source_date",
   public_bike_stations: "source_key,provider,station_id,station_name,latitude,longitude,address,district,source_status,coordinate_status,source_date,location_verified_5m,matched_source_key,match_method,same_coordinate_other_records,duplicate_review,merged_source_keys,merged_record_count,dedup_status",
   bike_stations_live: "provider,station_id,station_name,latitude,longitude,parking_count,source_status,source_updated_at,fetched_at,coordinate_status,address,district",
@@ -49,6 +49,7 @@ export function mapFacilityRow(table: FacilityTable, row: Readonly<Record<string
     managingAgency: text(row.managing_agency),
     openingHours: [...new Set([text(row.opening_hours)?.trim(), text(row.opening_hours_detail)?.trim()].filter(Boolean))].join(" · ") || null,
     parkType: table === "parks" ? text(row.park_type) : null,
+    restroomCategory: table === "public_restrooms" ? text(row.category_name) : null,
     contactPhone: table === "public_restrooms" ? text(row.phone_number) : table === "bike_storage" ? text(row.managing_phone) : null,
     amenities: mapAmenities(row),
     stationId: bicycle ? identifier(row.station_id) : null,

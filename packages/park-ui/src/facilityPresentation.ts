@@ -1,4 +1,4 @@
-import type { Facility } from "@map-apps/park-core";
+import { formatFacilityPhone, type Facility } from "@map-apps/park-core";
 
 export const FACILITY_SOURCE_LABELS = {
   parks: "공원 공공데이터",
@@ -25,9 +25,27 @@ const amenityLabels = {
 const installationLabels = new Set(["덮개", "공기주입기", "수리대", "기저귀 교환대", "비상벨"]);
 const installed = /^(?:y|yes|true|1|예|유|있음|설치|설치됨|가능)$/i;
 const absent = /^(?:n|no|false|0|아니오|무|없음|미설치|불가)$/i;
+const restroomCategories = new Set(["공중화장실", "개방화장실", "간이화장실", "이동화장실"]);
+const detailTypeNames = {
+  park: "공원",
+  toilet: "공중화장실",
+  "bicycle-parking": "개인 자전거 보관소",
+  "public-bicycle": "공공자전거 대여소",
+};
+
+export function getFacilityDetailType(facility: Facility): string {
+  const category = facility.restroomCategory?.trim();
+  return facility.type === "toilet" && category && restroomCategories.has(category) ? category : detailTypeNames[facility.type];
+}
+
+function restroomHours(value: string | null) {
+  const parts = [...new Set(value?.split("·").map(part => part.trim()).filter(Boolean))];
+  const hasTimeRange = parts.some(part => /\d{1,2}:\d{2}\s*[~～–-]\s*\d{1,2}:\d{2}/.test(part));
+  return (hasTimeRange ? parts.filter(part => part !== "정시") : parts).join(" · ");
+}
 
 export function getFacilityDetailItems(facility: Facility) {
-  function item(label: string, value: string | null | undefined) {
+  function item(label: string, value: string | null | undefined): { label: string; value: string; href?: `tel:${string}` }[] {
     const trimmed = value?.trim();
     return trimmed ? [{ label, value: trimmed }] : [];
   }
@@ -36,12 +54,18 @@ export function getFacilityDetailItems(facility: Facility) {
     ...item(facility.type === "public-bicycle" ? "주소" : "도로명주소", facility.roadAddress),
     ...(normalizeAddress(facility.roadAddress) !== normalizeAddress(facility.lotAddress) ? item("지번주소", facility.lotAddress) : []),
   ];
+  const restroom = facility.type === "toilet";
+  const hasContact = restroom || facility.type === "bicycle-parking";
+  const phone = hasContact ? formatFacilityPhone(facility.contactPhone) : null;
   const information = facility.type === "public-bicycle"
     ? item("운영 서비스", facility.provider ? PROVIDER_LABELS[facility.provider] : undefined)
     : [
-      ...item("운영시간", facility.openingHours),
-      ...item(facility.type === "bicycle-parking" ? "관리기관" : "운영기관", facility.managingAgency),
-      ...item("연락처", facility.contactPhone),
+      ...item("운영시간", restroom ? restroomHours(facility.openingHours) : facility.openingHours),
+      ...item(hasContact ? "관리기관" : "운영기관",
+        restroom && facility.managingAgency?.trim() === "민간" ? "미확인" : facility.managingAgency),
+      ...(hasContact ? [phone
+        ? { label: "관리기관 연락처", value: phone.display, href: phone.href }
+        : { label: "관리기관 연락처", value: "미확인" }] : []),
     ];
   const amenities = amenityLabels[facility.type].flatMap<{
     label: string; value: string; state: "present" | "absent" | "unknown" | "detail";

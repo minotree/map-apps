@@ -14,6 +14,7 @@ export const FACILITY_TYPES = [
 ] as const;
 
 export type FacilityType = (typeof FACILITY_TYPES)[number]["id"];
+export { formatFacilityPhone } from "./phone.ts";
 export { distanceMeters, searchBounds, validateSearch, type FacilitySearchRequest, type FacilitySearchResult, type FacilityRepository, type NearbyFacility } from "./search.ts";
 export { viewportSearchBounds, sortFacilities, type SearchBounds, type FacilitySearchArea, type DisplayFacility } from "./search.ts";
 

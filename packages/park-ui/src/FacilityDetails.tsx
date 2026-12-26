@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { ESTIMATED_RESTROOM_NOTICE, needsEstimatedLocationNotice, type Facility } from "@map-apps/park-core";
 import { FACILITY_MARKER_COLORS, facilityMarkerImage } from "@map-apps/park-map";
 import { LocationNotice } from "./LocationNotice";
-import { FACILITY_SOURCE_LABELS, getFacilityDetailItems } from "./facilityPresentation.ts";
+import { FACILITY_SOURCE_LABELS, getFacilityDetailItems, getFacilityDetailType } from "./facilityPresentation.ts";
 
 const icons = {
   close: "m6 6 12 12M18 6 6 18",
@@ -12,12 +12,6 @@ const icons = {
   present: "m5 12 4 4L19 6",
   absent: "M6 12h12",
   unknown: "M9 8a3 3 0 1 1 4 2.8c-1 .4-1 1.2-1 2.2m0 4h.01",
-};
-const detailTypeNames = {
-  park: "공원",
-  toilet: "공중화장실",
-  "bicycle-parking": "개인 자전거 보관소",
-  "public-bicycle": "공공자전거 대여소",
 };
 
 function DetailIcon({ name }: { name: keyof typeof icons }) {
@@ -75,7 +69,8 @@ export function FacilityDetails({ facility, onClose, distanceLabel, onNoticeConf
   }, []);
   useEffect(() => { if (sheet.current) sheet.current.scrollTop = 0; }, [facility.id]);
   const { addresses, information, amenities } = getFacilityDetailItems(facility);
-  const typeName = detailTypeNames[facility.type];
+  const typeName = getFacilityDetailType(facility);
+  const informationHeading = facility.type === "toilet" ? "이용 및 관리 정보" : "운영 정보";
   const parkType = facility.type === "park" && facility.parkType?.trim();
   const iconForState = { detail: "amenity", present: "present", absent: "absent", unknown: "unknown" } as const;
   return <section ref={sheet} className="facility-details" aria-label="시설 상세정보"
@@ -94,9 +89,11 @@ export function FacilityDetails({ facility, onClose, distanceLabel, onNoticeConf
     </header>
     <div className="facility-details-body">
       <FacilityAddresses key={facility.id} addresses={addresses} copyAddress={copyAddress} />
-      {information.length > 0 && <section className="facility-detail-block" aria-label="운영 정보">
-        <h3>운영 정보</h3>
-        <dl className="facility-information">{information.map(({ label, value }) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+      {information.length > 0 && <section className="facility-detail-block" aria-label={informationHeading}>
+        <h3>{informationHeading}</h3>
+        <dl className="facility-information">{information.map(({ label, value, href }) => <div key={label}>
+          <dt>{label}</dt><dd>{href ? <a className="facility-phone" href={href}>{value}</a> : value}</dd>
+        </div>)}</dl>
       </section>}
       {amenities.length > 0 && <section className="facility-detail-block" aria-label="편의시설">
         <h3>편의시설</h3>

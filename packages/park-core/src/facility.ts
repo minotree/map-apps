@@ -25,6 +25,7 @@ export interface Facility {
   readonly managingAgency: string | null;
   readonly openingHours: string | null;
   readonly parkType?: string | null;
+  readonly restroomCategory?: string | null;
   readonly contactPhone?: string | null;
   readonly amenities: readonly { label: string; value: string }[];
   readonly provider: string | null;
