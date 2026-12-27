@@ -2,43 +2,53 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { destinationMapLinks, kakaoRouteLink, naverRouteLink, parseRouteResult, routeRequest } from "../src/routing.ts";
 
-test("destination links encode only the facility and required Naver app identifier", () => {
-  const facility = { name: "공원 / A&B", roadAddress: " 서울시 테스트로 10 ", coordinates: { longitude: 127.02, latitude: 37.5 } };
-  const origin = "https://dongnekok.mnuappstudio.com";
-  const links = destinationMapLinks(facility, origin);
-  assert.equal(links.kakao, "https://map.kakao.com/link/to/%EA%B3%B5%EC%9B%90%20%2F%20A%26B,37.5,127.02");
-  const naver = new URL(links.naverApp);
-  assert.equal(naver.hostname, "place");
-  assert.deepEqual(Object.fromEntries(naver.searchParams), {
-    lat: "37.5", lng: "127.02", name: facility.name, appname: origin,
-  });
-  const search = encodeURIComponent("서울시 테스트로 10 공원 / A&B");
-  assert.equal(links.naverWeb, `https://map.naver.com/p/search/${search}`);
-  assert.equal(links.kakaoSearch, `https://map.kakao.com/link/search/${search}`);
-  assert.equal(links.kakaoApp, null);
-  assert.equal(destinationMapLinks(facility).naverApp, null);
-  assert.equal(destinationMapLinks({ ...facility, coordinates: { longitude: 140, latitude: 37.5 } }, origin).naverApp, null);
-  const invalidCoordinates = destinationMapLinks({ ...facility, coordinates: { longitude: 37.5, latitude: 127.02 } }, origin);
-  assert.equal(invalidCoordinates.kakao, links.kakaoSearch);
-  assert.equal(invalidCoordinates.naverApp, null);
-  assert.equal(invalidCoordinates.naverWeb, links.naverWeb);
+const facility = {
+  name: "외부로 보내지 않을 시설명",
+  roadAddress: " 서울시 테스트로 10 ",
+  lotAddress: "서울시 테스트동 12-3",
+  coordinates: { longitude: 127.02, latitude: 37.5 },
+  userLocation: { coordinates: { longitude: 128.14, latitude: 36.21 } },
+};
+const origin = "https://dongnekok.mnuappstudio.com";
+
+test("road address is the only search term across app and web links", () => {
+  const query = encodeURIComponent(facility.roadAddress.trim());
+  const desktop = destinationMapLinks(facility, origin, "desktop");
+  assert.equal(desktop.kakao, `https://map.kakao.com/link/search/${query}`);
+  assert.equal(desktop.naver, `https://map.naver.com/p/search/${query}`);
+
+  for (const platform of ["android", "ios"]) {
+    const links = destinationMapLinks(facility, origin, platform);
+    assert.equal(links.kakao, `https://m.map.kakao.com/scheme/search?q=${query}&p=37.5,127.02`);
+    assert.equal(links.naver, `nmap://search?query=${query}&appname=${encodeURIComponent(origin)}`);
+  }
 });
 
-test("Android app intents preserve destination coordinates and supply provider web fallbacks", () => {
-  const facility = { name: "공원 #1", coordinates: { longitude: 127.02, latitude: 37.5 } };
-  const origin = "https://dongnekok.mnuappstudio.com";
-  const links = destinationMapLinks(facility, origin, "android");
-  const [kakao, kakaoIntent] = links.kakaoApp.split("#Intent;");
-  assert.equal(kakao, "intent://look?p=37.5,127.02");
-  const kakaoWeb = "https://m.map.kakao.com/scheme/look?p=37.5,127.02";
-  assert.equal(kakaoIntent, `scheme=kakaomap;package=net.daum.android.map;S.browser_fallback_url=${encodeURIComponent(kakaoWeb)};end`);
-  const [naver, naverIntent] = links.naverApp.split("#Intent;");
-  assert.equal(new URL(naver).hostname, "place");
-  assert.deepEqual(Object.fromEntries(new URL(naver).searchParams), {
-    lat: "37.5", lng: "127.02", name: facility.name, appname: origin,
+test("blank road address falls back to the lot address without using facility name or GPS", () => {
+  const destination = { ...facility, roadAddress: "   " };
+  const query = encodeURIComponent(facility.lotAddress);
+  const desktop = destinationMapLinks(destination);
+  assert.equal(desktop.kakao, `https://map.kakao.com/link/search/${query}`);
+  assert.equal(desktop.naver, `https://map.naver.com/p/search/${query}`);
+  const android = destinationMapLinks(destination, origin, "android");
+  assert.equal(new URL(android.kakao).searchParams.get("q"), facility.lotAddress);
+  assert.equal(new URL(android.naver).searchParams.get("query"), facility.lotAddress);
+});
+
+test("missing addresses use public coordinates without putting a facility name in the link", () => {
+  const destination = { ...facility, roadAddress: null, lotAddress: null };
+  const links = destinationMapLinks(destination, origin, "ios");
+  assert.equal(links.kakao, `https://map.kakao.com/link/to/${encodeURIComponent("목적지")},37.5,127.02`);
+  assert.deepEqual(Object.fromEntries(new URL(links.naver).searchParams), {
+    lat: "37.5", lng: "127.02", name: "목적지", appname: origin,
   });
-  assert.equal(links.naverWeb, `https://map.naver.com/p/search/${encodeURIComponent(facility.name)}`);
-  assert.equal(naverIntent, `scheme=nmap;package=com.nhn.android.nmap;S.browser_fallback_url=${encodeURIComponent(links.naverWeb)};end`);
+  const android = destinationMapLinks(destination, origin, "android");
+  assert.equal(android.kakao, "https://m.map.kakao.com/scheme/look?p=37.5,127.02");
+  assert.equal(android.naver, links.naver);
+  const desktop = destinationMapLinks(destination, origin, "desktop");
+  assert.equal(desktop.kakao, links.kakao);
+  assert.equal(desktop.naver, "https://map.naver.com/");
+  assert.equal(destinationMapLinks({ ...destination, coordinates: { longitude: 200, latitude: 37.5 } }), null);
 });
 
 const point = (name, longitude, latitude = 37.5) => ({name, coordinates:{longitude,latitude}});

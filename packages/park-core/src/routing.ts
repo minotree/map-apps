@@ -92,41 +92,36 @@ export function parseRouteResult(value: unknown, segmentCount: number): RouteRes
   };
 }
 
-function androidMapIntent(path: string, scheme: string, packageName: string, webUrl: string) {
-  return `intent://${path}#Intent;scheme=${scheme};package=${packageName};S.browser_fallback_url=${encodeURIComponent(webUrl)};end`;
-}
-
 export function destinationMapLinks(
-  destination: RoutePoint & { roadAddress?: string | null },
+  destination: { coordinates: Coordinates; roadAddress?: string | null; lotAddress?: string | null },
   appName?: string,
   platform?: "android" | "ios" | "desktop",
 ) {
   const { longitude, latitude } = destination.coordinates;
-  const address = destination.roadAddress?.trim();
-  const name = destination.name.trim() || address || "";
-  const search = [address, name === address ? null : name].filter(Boolean).join(" ");
+  const address = destination.roadAddress?.trim() || destination.lotAddress?.trim();
   const hasCoordinates = isCoordinate([longitude, latitude]);
-  if (!search && !hasCoordinates) return null;
+  if (!address && !hasCoordinates) return null;
 
-  const query = encodeURIComponent(search);
-  const kakaoSearch = search ? `https://map.kakao.com/link/search/${query}` : null;
-  const naverWeb = search ? `https://map.naver.com/p/search/${query}` : "https://map.naver.com/";
+  const query = address ? encodeURIComponent(address) : null;
   const coords = `${latitude},${longitude}`;
-  const kakaoMobileWeb = hasCoordinates ? `https://m.map.kakao.com/scheme/look?p=${coords}` : null;
-  const naverPlace = appName && hasCoordinates && latitude >= 31.43 && latitude <= 44.35 && longitude >= 122.37 && longitude <= 132
-    ? `place?${new URLSearchParams({ lat: String(latitude), lng: String(longitude), name, appname: appName })}`
+  const mobile = platform === "android" || platform === "ios";
+  const kakao = query
+    ? mobile && hasCoordinates
+      ? `https://m.map.kakao.com/scheme/search?q=${query}&p=${coords}`
+      : `https://map.kakao.com/link/search/${query}`
+    : platform === "android"
+      ? `https://m.map.kakao.com/scheme/look?p=${coords}`
+      : `https://map.kakao.com/link/to/${encodeURIComponent("목적지")},${coords}`;
+  const naverWeb = query ? `https://map.naver.com/p/search/${query}` : "https://map.naver.com/";
+  const naverCoordinates = hasCoordinates && latitude >= 31.43 && latitude <= 44.35 && longitude >= 122.37 && longitude <= 132;
+  const naverAction = mobile && appName && (address || naverCoordinates)
+    ? address
+      ? `search?query=${query}&appname=${encodeURIComponent(appName)}`
+      : `place?${new URLSearchParams({ lat: String(latitude), lng: String(longitude), name: "목적지", appname: appName })}`
     : null;
   return {
-    kakao: hasCoordinates && name ? `https://map.kakao.com/link/to/${encodeURIComponent(name)},${coords}` : kakaoMobileWeb ?? kakaoSearch,
-    kakaoApp: platform === "android" && kakaoMobileWeb
-      ? androidMapIntent(`look?p=${coords}`, "kakaomap", "net.daum.android.map", kakaoMobileWeb)
-      : null,
-    kakaoMobileWeb,
-    kakaoSearch,
-    naverApp: naverPlace
-      ? platform === "android" ? androidMapIntent(naverPlace, "nmap", "com.nhn.android.nmap", naverWeb) : `nmap://${naverPlace}`
-      : null,
-    naverWeb,
+    kakao,
+    naver: naverAction ? `nmap://${naverAction}` : naverWeb,
   };
 }
 

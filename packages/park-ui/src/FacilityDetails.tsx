@@ -95,15 +95,10 @@ export function FacilityDetails({ facility, onClose, distanceLabel, onNoticeConf
     <div className="facility-details-body">
       {links && <section className="facility-detail-block" aria-label="외부 지도 길찾기">
         <div className="route-controls">
-          {(links.kakaoApp || links.kakao) && <a className="information-button route-primary" href={links.kakaoApp ?? links.kakao ?? undefined}
-            target={links.kakaoApp ? undefined : "_blank"} rel="noreferrer">{links.kakaoApp ? "카카오맵 위치" : "카카오맵 길찾기"}</a>}
-          <a className="information-button route-primary" href={links.naverApp ?? links.naverWeb}
-            target={links.naverApp ? undefined : "_blank"} rel="noreferrer">{links.naverApp ? "네이버지도 앱" : "네이버지도 웹 검색"}</a>
-        </div>
-        <div className="route-alternatives">
-          {links.kakaoApp && <a href={links.kakaoMobileWeb ?? undefined} target="_blank" rel="noreferrer">카카오맵 모바일 웹</a>}
-          {links.kakaoSearch && links.kakaoSearch !== links.kakao && <a href={links.kakaoSearch} target="_blank" rel="noreferrer">카카오맵 장소 검색</a>}
-          {links.naverApp && <a href={links.naverWeb} target="_blank" rel="noreferrer">네이버지도 웹 검색</a>}
+          <a className="information-button route-primary" href={links.kakao}
+            target={links.kakao.startsWith("https:") ? "_blank" : undefined} rel="noreferrer">카카오맵</a>
+          <a className="information-button route-primary" href={links.naver}
+            target={links.naver.startsWith("https:") ? "_blank" : undefined} rel="noreferrer">네이버지도</a>
         </div>
       </section>}
       <FacilityAddresses key={facility.id} addresses={addresses} copyAddress={copyAddress} />

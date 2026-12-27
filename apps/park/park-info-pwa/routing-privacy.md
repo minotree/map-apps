@@ -6,11 +6,10 @@
 | --- | --- |
 | 사용자가 현재 위치를 요청 | 브라우저 위치 권한을 사용해 GPS 좌표와 정확도를 받아 지도, 주변 검색 및 시설 직선거리 표시에 사용한다. |
 | 시설 검색 및 지도 표시 | 검색에 필요한 경위도 경계는 Supabase 시설 조회에 사용한다. VWorld에는 표시 영역에 해당하는 타일 요청이 발생한다. 기존 저장소 어댑터에는 마지막 지도 보기, 필터와 안내 확인 상태가 저장될 수 있다. |
-| 카카오맵을 사용자가 선택 | Android에서는 공개 시설 위도·경도로 앱 또는 모바일 웹에 핀을 표시한다. iPhone과 데스크톱의 HTTPS 길찾기 링크는 시설명과 공개 위도·경도를 전달한다. 장소 검색 링크는 공개 도로명주소와 시설명을 검색어로 전달한다. [카카오맵 웹 URL](https://apis.map.kakao.com/web/guide/#mapurl) · [카카오맵 Android URL Scheme](https://apis.map.kakao.com/android_v2/docs/api-guide/urlscheme/) |
-| 네이버지도 앱을 사용자가 선택 | 공개 시설 위도·경도와 시설명, 앱 연계에 필수인 PWA Origin을 전달해 목적지 핀을 연다. [네이버지도 앱 연계](https://guide.ncloud-docs.com/docs/application-maps-url-scheme-vpc) |
-| 네이버지도 웹 검색 또는 Android 앱 실행 실패 | 공개 도로명주소와 시설명을 검색어로 전달한다. 도로명주소가 없으면 시설명으로 검색한다. [네이버 웨일 지원 답변](https://forum.whale.naver.com/topic/57381/) · [Chrome Android 인텐트](https://developer.chrome.com/docs/android/intents) |
+| 카카오맵을 사용자가 선택 | 공개 도로명주소를 검색하고, 없으면 공개 지번주소를 검색한다. Android·iPhone에서 유효한 공개 시설 좌표가 있으면 카카오맵 모바일 웹 Scheme에 주소와 검색 중심을 전달한다. PC 또는 좌표가 유효하지 않은 주소 검색은 카카오맵 HTTPS 검색 링크를 사용한다. 주소가 없으면 기존 공개 시설 좌표 링크로 연결한다. [카카오맵 웹 URL](https://apis.map.kakao.com/web/guide/#mapurl) · [Android Scheme](https://apis.map.kakao.com/android_v2/docs/api-guide/urlscheme/) · [iOS Scheme](https://apis.map.kakao.com/ios_v2/docs/getting-started/urlscheme/) |
+| 네이버지도를 사용자가 선택 | 앱과 웹에 공개 도로명주소를 전달하며, 없으면 공개 지번주소를 전달한다. Android·iPhone은 앱 Scheme과 PWA Origin을 사용한다. 앱 미설치 시 자동 웹 전환은 보장되지 않는다. PC는 HTTPS 웹 검색을 사용한다. 주소가 없으면 기존 동작대로 지원 범위 내 공개 시설 좌표를 앱 핀으로 전달하며 웹은 지도 홈을 연다. [네이버지도 앱 연계](https://guide.ncloud-docs.com/docs/application-maps-url-scheme-vpc) · [네이버 웨일 지원 답변](https://forum.whale.naver.com/topic/57381/) |
 
-외부 지도 링크에 동네콕에서 받은 GPS 좌표, 출발지, 경유지, 이동 수단을 포함하지 않는다. 현재 위치 조회와 경로 계획은 외부 지도에서 사용자 권한과 선택에 따라 진행한다. 동네콕이 길찾기 지점을 별도 서버 저장소나 로그에 기록하는 기능은 없다. 카카오맵과 네이버지도에서 처리하는 정보, 보유기간과 문의처는 각 지도 제공자의 정책을 확인해 운영 개인정보처리방침에 반영한다.
+외부 지도 링크에 동네콕에서 받은 GPS 좌표, 시설명, 출발지, 경유지, 이동 수단을 포함하지 않는다. 현재 위치 조회와 경로 계획은 외부 지도에서 사용자 권한과 선택에 따라 진행한다. 동네콕이 길찾기 지점을 별도 서버 저장소나 로그에 기록하는 기능은 없다. 카카오맵과 네이버지도에서 처리하는 정보, 보유기간과 문의처는 각 지도 제공자의 정책을 확인해 운영 개인정보처리방침에 반영한다.
 
 ## ORS 활성화 이후에 반영할 항목
 
