@@ -76,7 +76,7 @@ export function FacilityDetails({ facility, onClose, distanceLabel, onNoticeConf
   const informationHeading = facility.type === "toilet" ? "이용 및 관리 정보" : "운영 정보";
   const parkType = facility.type === "park" && facility.parkType?.trim();
   const mobile = navigationEnvironment?.platform === "ios" || navigationEnvironment?.platform === "android";
-  const links = destinationMapLinks(facility, mobile ? navigationEnvironment.appName : undefined);
+  const links = destinationMapLinks(facility, mobile ? navigationEnvironment.appName : undefined, navigationEnvironment?.platform);
   const iconForState = { detail: "amenity", present: "present", absent: "absent", unknown: "unknown" } as const;
   return <section ref={sheet} className="facility-details" aria-label="시설 상세정보"
     style={{ "--facility-color": FACILITY_MARKER_COLORS[facility.type] } as CSSProperties}
@@ -95,13 +95,16 @@ export function FacilityDetails({ facility, onClose, distanceLabel, onNoticeConf
     <div className="facility-details-body">
       {links && <section className="facility-detail-block" aria-label="외부 지도 길찾기">
         <div className="route-controls">
-          <a className="information-button route-primary" href={links.kakao} target="_blank" rel="noreferrer">카카오맵 길찾기</a>
+          {(links.kakaoApp || links.kakao) && <a className="information-button route-primary" href={links.kakaoApp ?? links.kakao ?? undefined}
+            target={links.kakaoApp ? undefined : "_blank"} rel="noreferrer">{links.kakaoApp ? "카카오맵 위치" : "카카오맵 길찾기"}</a>}
           <a className="information-button route-primary" href={links.naverApp ?? links.naverWeb}
-            target={links.naverApp ? undefined : "_blank"} rel="noreferrer">네이버지도 길찾기</a>
+            target={links.naverApp ? undefined : "_blank"} rel="noreferrer">{links.naverApp ? "네이버지도 앱" : "네이버지도 웹 검색"}</a>
         </div>
-        {links.naverApp
-          ? <p>네이버지도 앱에서 길찾기를 선택하세요. 앱이 없으면 <a href={links.naverWeb} target="_blank" rel="noreferrer">웹에서 시설명을 검색하세요.</a></p>
-          : <p>네이버지도 웹에서 시설명을 검색하고 길찾기를 선택하세요.</p>}
+        <div className="route-alternatives">
+          {links.kakaoApp && <a href={links.kakaoMobileWeb ?? undefined} target="_blank" rel="noreferrer">카카오맵 모바일 웹</a>}
+          {links.kakaoSearch && links.kakaoSearch !== links.kakao && <a href={links.kakaoSearch} target="_blank" rel="noreferrer">카카오맵 장소 검색</a>}
+          {links.naverApp && <a href={links.naverWeb} target="_blank" rel="noreferrer">네이버지도 웹 검색</a>}
+        </div>
       </section>}
       <FacilityAddresses key={facility.id} addresses={addresses} copyAddress={copyAddress} />
       {information.length > 0 && <section className="facility-detail-block" aria-label={informationHeading}>

@@ -92,18 +92,41 @@ export function parseRouteResult(value: unknown, segmentCount: number): RouteRes
   };
 }
 
-export function destinationMapLinks(destination: RoutePoint, appName?: string) {
-  const { longitude, latitude } = destination.coordinates;
-  const { name } = destination;
-  if (!isCoordinate([longitude, latitude])) return null;
+function androidMapIntent(path: string, scheme: string, packageName: string, webUrl: string) {
+  return `intent://${path}#Intent;scheme=${scheme};package=${packageName};S.browser_fallback_url=${encodeURIComponent(webUrl)};end`;
+}
 
-  const naverApp = appName && latitude >= 31.43 && latitude <= 44.35 && longitude >= 122.37 && longitude <= 132
-    ? `nmap://place?${new URLSearchParams({ lat: String(latitude), lng: String(longitude), name, appname: appName })}`
+export function destinationMapLinks(
+  destination: RoutePoint & { roadAddress?: string | null },
+  appName?: string,
+  platform?: "android" | "ios" | "desktop",
+) {
+  const { longitude, latitude } = destination.coordinates;
+  const address = destination.roadAddress?.trim();
+  const name = destination.name.trim() || address || "";
+  const search = [address, name === address ? null : name].filter(Boolean).join(" ");
+  const hasCoordinates = isCoordinate([longitude, latitude]);
+  if (!search && !hasCoordinates) return null;
+
+  const query = encodeURIComponent(search);
+  const kakaoSearch = search ? `https://map.kakao.com/link/search/${query}` : null;
+  const naverWeb = search ? `https://map.naver.com/p/search/${query}` : "https://map.naver.com/";
+  const coords = `${latitude},${longitude}`;
+  const kakaoMobileWeb = hasCoordinates ? `https://m.map.kakao.com/scheme/look?p=${coords}` : null;
+  const naverPlace = appName && hasCoordinates && latitude >= 31.43 && latitude <= 44.35 && longitude >= 122.37 && longitude <= 132
+    ? `place?${new URLSearchParams({ lat: String(latitude), lng: String(longitude), name, appname: appName })}`
     : null;
   return {
-    kakao: `https://map.kakao.com/link/to/${encodeURIComponent(name)},${latitude},${longitude}`,
-    naverApp,
-    naverWeb: "https://map.naver.com/",
+    kakao: hasCoordinates && name ? `https://map.kakao.com/link/to/${encodeURIComponent(name)},${coords}` : kakaoMobileWeb ?? kakaoSearch,
+    kakaoApp: platform === "android" && kakaoMobileWeb
+      ? androidMapIntent(`look?p=${coords}`, "kakaomap", "net.daum.android.map", kakaoMobileWeb)
+      : null,
+    kakaoMobileWeb,
+    kakaoSearch,
+    naverApp: naverPlace
+      ? platform === "android" ? androidMapIntent(naverPlace, "nmap", "com.nhn.android.nmap", naverWeb) : `nmap://${naverPlace}`
+      : null,
+    naverWeb,
   };
 }
 
