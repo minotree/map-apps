@@ -100,6 +100,7 @@ export function FacilityDetails({ facility, onClose, distanceLabel, onNoticeConf
           <a className="information-button route-primary" href={links.naver}
             target={links.naver.startsWith("https:") ? "_blank" : undefined} rel="noreferrer">네이버지도</a>
         </div>
+        {mobile && <p className="route-app-hint">설치된 지도 앱을 선택해 이용하세요.</p>}
       </section>}
       <FacilityAddresses key={facility.id} addresses={addresses} copyAddress={copyAddress} />
       {information.length > 0 && <section className="facility-detail-block" aria-label={informationHeading}>
