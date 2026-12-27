@@ -7,6 +7,8 @@ import { fromLonLat } from "ol/proj.js";
 import { Fill, Icon, Stroke, Style } from "ol/style.js";
 import { DEFAULT_SEARCH_RADIUS_METERS, isValidLocation, type Coordinates, type LocationPosition } from "@map-apps/park-core";
 
+const MAX_VISIBLE_ACCURACY_METERS = 100;
+
 const locationMarkerImage = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28">
     <circle cx="14" cy="14" r="12" fill="#DC2626" stroke="#fff" stroke-width="4"/>
@@ -25,10 +27,14 @@ export function createLocationFeatures() {
   }));
   const accuracy = new Feature();
   accuracy.setId("location-accuracy");
-  accuracy.setStyle(new Style({
+  const visibleAccuracyStyle = new Style({
     fill: new Fill({ color: "rgba(220, 38, 38, 0.18)" }),
     stroke: new Stroke({ color: "rgba(220, 38, 38, 0.55)", width: 1.5 }), zIndex: 2,
-  }));
+  });
+  const transparentAccuracyStyle = new Style({
+    fill: new Fill({ color: "transparent" }),
+    stroke: new Stroke({ color: "transparent", width: 1.5 }), zIndex: 2,
+  });
   const search = new Feature();
   search.setId("search-radius");
   search.setStyle(new Style({
@@ -51,6 +57,7 @@ export function createLocationFeatures() {
       const center = [position.coordinates.longitude, position.coordinates.latitude];
       marker.setGeometry(new Point(fromLonLat(center)));
       accuracy.setGeometry(circular(center, position.accuracyMeters, 64).transform("EPSG:4326", "EPSG:3857"));
+      accuracy.setStyle(position.accuracyMeters <= MAX_VISIBLE_ACCURACY_METERS ? visibleAccuracyStyle : transparentAccuracyStyle);
       source.addFeatures([accuracy, marker]);
     },
     dispose() { source.clear(); layer.dispose(); source.dispose(); },

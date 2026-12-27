@@ -20,8 +20,6 @@ for (const [latitude, accuracyMeters] of [[36, 30], [60, 3000]]) {
       assert.equal(source.getFeatureById("search-radius").getStyle().getStroke().getLineDash().length, 2);
       const accuracy = source.getFeatureById("location-accuracy").getStyle();
       assert.equal(accuracy.getStroke().getLineDash(), null);
-      assert.equal(accuracy.getFill().getColor(), "rgba(220, 38, 38, 0.18)");
-      assert.equal(accuracy.getStroke().getColor(), "rgba(220, 38, 38, 0.55)");
       const marker = source.getFeatureById("current-location").getStyle();
       assert.ok(marker.getZIndex() > accuracy.getZIndex());
     } finally { features.dispose(); }
@@ -44,6 +42,21 @@ test("location updates replace marker geometry and clearing removes all location
     }
     features.update(null);
     assert.equal(features.layer.getSource().getFeatures().length, 0);
+  } finally { features.dispose(); }
+});
+
+test("accuracy area is transparent above 100 meters while the position pin stays visible", () => {
+  const features = createLocationFeatures();
+  try {
+    const source = features.layer.getSource();
+    const coordinates = { longitude: 127, latitude: 36 };
+    for (const [accuracyMeters, visible] of [[10, true], [100, true], [101, false], [6042, false], [10, true]]) {
+      features.update({ coordinates, accuracyMeters, timestamp: 1 });
+      const accuracyStyle = source.getFeatureById("location-accuracy").getStyle();
+      assert.equal(accuracyStyle.getFill().getColor(), visible ? "rgba(220, 38, 38, 0.18)" : "transparent");
+      assert.equal(accuracyStyle.getStroke().getColor(), visible ? "rgba(220, 38, 38, 0.55)" : "transparent");
+      assert.ok(source.getFeatureById("current-location").getStyle().getImage());
+    }
   } finally { features.dispose(); }
 });
 
