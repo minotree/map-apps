@@ -20,7 +20,8 @@ for (const [latitude, accuracyMeters] of [[36, 30], [60, 3000]]) {
       assert.equal(source.getFeatureById("search-radius").getStyle().getStroke().getLineDash().length, 2);
       const accuracy = source.getFeatureById("location-accuracy").getStyle();
       assert.equal(accuracy.getStroke().getLineDash(), null);
-      assert.equal(accuracy.getFill().getColor(), "rgba(23, 105, 224, 0.18)");
+      assert.equal(accuracy.getFill().getColor(), "rgba(220, 38, 38, 0.18)");
+      assert.equal(accuracy.getStroke().getColor(), "rgba(220, 38, 38, 0.55)");
       const marker = source.getFeatureById("current-location").getStyle();
       assert.ok(marker.getZIndex() > accuracy.getZIndex());
     } finally { features.dispose(); }
@@ -36,9 +37,9 @@ test("location updates replace marker geometry and clearing removes all location
       const point = marker.getGeometry().clone().transform("EPSG:3857", "EPSG:4326");
       assert.ok(Math.abs(point.getCoordinates()[0] - longitude) < 0.000001);
       const svg = decodeURIComponent(marker.getStyle().getImage().getSrc());
-      assert.match(svg, /<circle[^>]+fill="#1769e0" stroke="#fff" stroke-width="4"/);
-      assert.match(svg, /<circle[^>]+r="2\.5" fill="#fff"/);
-      assert.match(svg, /<path[^>]+fill="#fff"/);
+      assert.match(svg, /<circle cx="14" cy="14" r="12" fill="#DC2626" stroke="#fff" stroke-width="4"/);
+      assert.match(svg, /<path d="M14 7a5\.5[^"]+Z" fill="#fff"/);
+      assert.match(svg, /<circle cx="14" cy="12\.5" r="2" fill="#DC2626"/);
       assert.equal(features.layer.getSource().getFeatures().length, 3);
     }
     features.update(null);
