@@ -9,6 +9,7 @@ import { useLocation } from "./useLocation";
 import { LocationNotice } from "./LocationNotice";
 import { FacilityDetails } from "./FacilityDetails";
 import { useNearbyFacilities } from "./useNearbyFacilities";
+import type { NavigationEnvironment } from "./NavigationEnvironment";
 
 export interface ParkAppProps {
   vworldApiKey?: string;
@@ -17,6 +18,7 @@ export interface ParkAppProps {
   preferencesStore?: ParkPreferencesStore;
   radiusMeters?: number;
   copyAddress?: (address: string) => Promise<void>;
+  navigationEnvironment?: NavigationEnvironment;
   selection?: { facility: Facility; onClose: () => void };
 }
 
@@ -32,7 +34,8 @@ function formatDistance(meters: number) {
   return `직선거리 ${Math.round(meters).toLocaleString("ko-KR")}m`;
 }
 
-export function ParkApp({ vworldApiKey, locationProvider, facilityRepository, preferencesStore, radiusMeters = DEFAULT_SEARCH_RADIUS_METERS, copyAddress, selection }: ParkAppProps) {
+export function ParkApp({ vworldApiKey, locationProvider, facilityRepository, preferencesStore, radiusMeters = DEFAULT_SEARCH_RADIUS_METERS,
+  copyAddress, navigationEnvironment, selection }: ParkAppProps) {
   const [saved] = useState(() => preferencesStore?.load() ?? {});
   const [view, setView] = useState<ParkMapView | undefined>(saved.view);
   const [types, setTypes] = useState<readonly FacilityType[]>(saved.types ?? FACILITY_TYPES.map(type => type.id));
@@ -194,6 +197,7 @@ export function ParkApp({ vworldApiKey, locationProvider, facilityRepository, pr
         </div>
         {currentSelection && <div ref={detailsElement} className="facility-details-overlay">
           <FacilityDetails facility={currentSelection.facility} onClose={currentSelection.onClose} onNoticeConfirm={confirmNotice} copyAddress={copyAddress}
+            navigationEnvironment={navigationEnvironment}
             distanceLabel={position ? formatDistance(distanceMeters(position.coordinates, currentSelection.facility.coordinates)) : undefined} />
         </div>}
       </section>

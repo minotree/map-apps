@@ -21,5 +21,10 @@ const copyAddress = (address: string) => navigator.clipboard.writeText(address);
 export default function App() {
   const locationProvider = useMemo(() => createBrowserLocationProvider(), []);
   return <ParkApp vworldApiKey={import.meta.env.VITE_VWORLD_API_KEY} locationProvider={locationProvider}
-    facilityRepository={facilityRepository} preferencesStore={preferencesStore} copyAddress={copyAddress} />;
+    facilityRepository={facilityRepository} preferencesStore={preferencesStore} copyAddress={copyAddress}
+    navigationEnvironment={{
+      appName: window.location.origin,
+      platform: /Android/i.test(navigator.userAgent) ? "android"
+        : /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) ? "ios" : "desktop",
+    }} />;
 }

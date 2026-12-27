@@ -163,6 +163,8 @@ body {
   color: var(--facility-ink, var(--park-color-accent));
   font-weight: 700;
 }
+.route-primary { color: #fff; background: var(--park-color-accent); border-color: var(--park-color-accent); font-weight: 700; }
+.route-controls a { display: inline-flex; align-items: center; text-decoration: underline; }
 .facility-amenities { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .facility-amenity {
   display: grid;
